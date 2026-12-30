@@ -138,7 +138,8 @@ jobs:
         run: xcopy /E /I "%RUNNER_TEMP%\windhawk-portable\*" staging\
 
       - name: Compile windhawk-isolated-setup.exe with Inno Setup
-        run: "\"C:\\Program Files (x86)\\Inno Setup 6\\ISCC.exe\" windhawk-isolated-setup.iss"
+        run: |
+          "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" windhawk-isolated-setup.iss
 
       - name: Upload windhawk-isolated-setup artifact
         uses: actions/upload-artifact@v4
