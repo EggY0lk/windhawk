@@ -12,6 +12,7 @@ jobs:
     defaults:
       run:
         shell: cmd
+        working-directory: src/windhawk/engine
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -21,29 +22,14 @@ jobs:
         with:
           arch: x64
 
-      # WIL is not vendored in the repo (no packages.config / .gitmodules), so
-      # there is nothing for `nuget restore` to restore locally. This step is a
-      # best-effort attempt to fetch Microsoft.WIL from NuGet; if the feed is not
-      # reachable the build below simply cannot compile <wil/stl.h> and no DLLs
-      # will be produced, which is honestly reported.
-      - name: Install NuGet.exe
-        run: curl -L -o nuget.exe https://dist.nuget.org/win-x86-commandline/latest/nuget.exe
-
-      - name: Restore WIL (best effort)
-        run: nuget install Microsoft.WIL -Source https://api.nuget.org/v3/index.json -OutputDirectory .nuget -ExcludeVersion
-        continue-on-error: true
-
       - name: Build Release Win32
         run: msbuild engine.vcxproj /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143 /nologo /m:true
-        continue-on-error: true
 
       - name: Build Release x64
         run: msbuild engine.vcxproj /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v143 /nologo /m:true
-        continue-on-error: true
 
       - name: Build Release ARM64
         run: msbuild engine.vcxproj /p:Configuration=Release /p:Platform=ARM64 /p:PlatformToolset=v143 /nologo /m:true
-        continue-on-error: true
 
       - name: Stage built windhawk.dll files
         run: |
