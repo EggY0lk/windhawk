@@ -107,18 +107,23 @@ jobs:
         run: curl -fsSL --retry 3 -o windhawk_setup.exe https://github.com/ramensoftware/windhawk/releases/download/2.0.0-beta.1/windhawk_setup_offline.exe
 
       - name: Extract official portable Windhawk
-        run: windhawk_setup.exe /S /PORTABLE /LANG=1033 /D="%TEMP%\windhawk-portable"
-
-      - name: Show extraction contents (diagnostic)
-        run: windhawk_setup.exe /S /PORTABLE /LANG=1033 /D="%TEMP%\windhawk-portable" && echo EXIT=%ERRORLEVEL% & dir /b "%TEMP%" & dir "%TEMP%\windhawk-portable" || echo NO_PORTABLE_DIR & dir "%TEMP%\Windhawk" || echo NO_WINDHAWK_DIR
+        shell: pwsh
+        run: |
+          $dir = "$env:RUNNER_TEMP\windhawk-portable"
+          $p = Start-Process .\windhawk_setup.exe -ArgumentList "/S /PORTABLE /D=$dir" -PassThru
+          if (-not $p.WaitForExit(600000)) { $p.Kill(); throw "installer timed out" }
+          if ($p.ExitCode -ne 0 -or -not (Test-Path "$dir\Engine")) { throw "extraction failed: $($p.ExitCode)" }
+          Get-ChildItem $dir -Recurse -Depth 3
 
       - name: Overwrite engine DLLs with CI-built ones
         shell: pwsh
         run: |
-          $extract = "$env:TEMP\windhawk-portable"
+          $extract = "$env:RUNNER_TEMP\windhawk-portable"
           $binaries = Join-Path $env:GITHUB_WORKSPACE "binaries"
           $engineDir = Get-ChildItem -Path "$extract\Engine\*" -Directory | Select-Object -First 1
           if (-not $engineDir) { throw "Engine directory not found in $extract" }
+          Write-Host "Engine dir: $($engineDir.FullName)"
+          Get-ChildItem -Path "$($engineDir.FullName)\*" -Recurse -Depth 2 | ForEach-Object { Write-Host $_.FullName }
           $archs = @{ win32 = "32"; x64 = "64"; arm64 = "arm64" }
           $archs.GetEnumerator() | ForEach-Object {
             $src = Join-Path (Join-Path $binaries ("engine-" + $_.Key)) ("windhawk-" + $_.Key + ".dll")
@@ -130,10 +135,10 @@ jobs:
           }
 
       - name: Stage portable tree for the setup
-        run: xcopy /E /I "%TEMP%\windhawk-portable\*" staging\
+        run: xcopy /E /I "%RUNNER_TEMP%\windhawk-portable\*" staging\
 
       - name: Compile windhawk-isolated-setup.exe with Inno Setup
-        run: C:\Program Files (x86)\Inno Setup 6\ISCC.exe windhawk-isolated-setup.iss
+        run: "\"C:\\Program Files (x86)\\Inno Setup 6\\ISCC.exe\" windhawk-isolated-setup.iss"
 
       - name: Upload windhawk-isolated-setup artifact
         uses: actions/upload-artifact@v4
