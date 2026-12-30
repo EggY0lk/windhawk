@@ -1,6 +1,7 @@
 #include "stdafx.h"
 
 #include "functions.h"
+#include "logger.h"
 #include "storage_manager.h"
 #include "var_init_once.h"
 
