@@ -34,11 +34,11 @@ jobs:
         run: curl -fsSL -o nuget.exe https://dist.nuget.org/win-x86-commandline/latest/nuget.exe
 
       - name: Install WTL from NuGet
-        run: nuget install wtl -Version 10.1.0 -OutputDirectory .nuget -ExcludeVersion
+        run: nuget install wtl -Version 10.1.0 -OutputDirectory ..\packages
 
       - name: Discover WTL include directory
         run: |
-          for /f "delims=" %%i in ('dir /s /b .nuget\atlapp.h') do set "WTL_INC=%%~fi"
+          for /f "delims=" %%i in ('dir /s /b ..\packages\atlapp.h') do set "WTL_INC=%%~fi"
           if not defined WTL_INC exit /b 1
           set "WTL_INCLUDE_DIR=%WTL_INC:\atlapp.h=%"
           echo WTL_INCLUDE_DIR=%WTL_INCLUDE_DIR% >> %GITHUB_ENV%
