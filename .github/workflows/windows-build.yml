@@ -41,13 +41,14 @@ jobs:
       - name: Restore app NuGet packages (WTL)
         run: nuget restore "..\app\packages.config" -PackagesDirectory "..\packages"
 
-      # The wtl 10.1.0 NuGet package lacks core headers (atlbase.h, atlwin.h,
-      # atltypes.h, atlutil.h, ...). Top up the restored package with the full
-      # WTL header set from upstream so wtl.targets' include path covers the app.
-      - name: Top up WTL headers from upstream source
+      # The wtl 10.1.0 NuGet package ships only WTL headers (atlapp.h,
+      # atlcrack.h, atlframe.h, ...). Core ATL headers (atlbase.h, atlwin.h,
+      # atltypes.h, atlutil.h, atlstr.h, atlfile.h) normally come from VC's
+      # ATL component, which is not installed on the CI image. Top up the
+      # restored package with those headers from the Windows SDK DDK ATL7.
+      - name: Top up missing ATL headers
         run: |
-          git clone --depth 1 https://git.code.sf.net/p/wtl/code ..\wtl-src
-          xcopy "..\wtl-src\include\atl*.h" "..\packages\wtl.10.1.0\lib\native\include\" /E /I /H /K /R /Y >nul
+          for %%f in (atlbase.h atlwin.h atltypes.h atlutil.h atlstr.h atlfile.h) do curl -fsSL -o "..\packages\wtl.10.1.0\lib\native\include\%%f" https://raw.githubusercontent.com/dblock/msiext/master/externals/WinDDK/7600.16385.1/inc/atl71/%%f
 
       - name: Build app Release Win32 (windhawk.exe)
         working-directory: src/windhawk/app
