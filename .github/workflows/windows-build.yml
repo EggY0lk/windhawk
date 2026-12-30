@@ -17,6 +17,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Install VC ATL/MFC component
+        run: 'C:\Program Files\Microsoft Visual Studio\Installer\vs_installer.exe --modify --installPath "C:\Program Files\Microsoft Visual Studio\18\Enterprise" --add Microsoft.VisualStudio.Component.VC.ATLMFC --quiet --norestart --nocache'
+
       - name: Setup Microsoft Visual C++ build tools
         uses: ilammy/msvc-dev-cmd@v1
         with:
@@ -40,16 +43,6 @@ jobs:
       # ..\packages\wtl.10.1.0\build\native\wtl.targets — restore it before building.
       - name: Restore app NuGet packages (WTL)
         run: nuget restore "..\app\packages.config" -PackagesDirectory "..\packages"
-
-      # The wtl 10.1.0 NuGet package ships only WTL headers (atlapp.h,
-      # atlcrack.h, atlframe.h, ...). Core ATL headers normally come from VC's
-      # ATL component, which is not installed on the CI image. Top up the
-      # restored package with the ATL7 headers from the Windows SDK DDK so
-      # stdafx.h and its transitive includes compile.
-      - name: Top up missing ATL headers
-        run: |
-          for %%f in (afxstr.h atlacc.h atlalloc.h atlassem.h atlbase.h atlbuild.h atlcache.h atlchecked.h atlcoll.h atlcom.h atlcomcli.h atlcommem.h atlcomtime.h atlconv.h atlcore.h atlcrypt.h atlctl.h atldb.h atldbcli.h atldbgmem.h atldef.h atlenc.h atlevent.h atlexcept.h atlextmgmt.h atlfile.h atlhost.h atlhtml.h atliface.h atlimage.h atlmem.h atlmime.h atlpath.h atlperf.h atlplus.h atlrc.h atlrx.h atlsafe.h atlsecurity.h atlserr.h atlsession.h atlsharedsvc.h atlsiface.h atlsmtpconnection.h atlsmtputil.h atlsoap.h atlsrvres.h atlstencil.h atlstdthunk.h atltime.h atltrace.h atltypes.h atlutil.h atlwin.h statreg.h) do curl -fsSL -o "..\packages\wtl.10.1.0\lib\native\include\%%f" https://raw.githubusercontent.com/dblock/msiext/master/externals/WinDDK/7600.16385.1/inc/atl71/%%f
-          for %%f in (atlbase.inl atlcomtime.inl atlcrypt.inl atlhttp.inl atlperf.inl atlspriv.inl atltime.inl atltypes.inl cstringt.h cstringt.inl) do curl -fsSL -o "..\packages\wtl.10.1.0\lib\native\include\%%f" https://raw.githubusercontent.com/dblock/msiext/master/externals/WinDDK/7600.16385.1/inc/atl71/%%f
 
       - name: Build app Release Win32 (windhawk.exe)
         working-directory: src/windhawk/app
