@@ -43,11 +43,9 @@ jobs:
           echo WTL_INCLUDE_DIR=%WTL_INC% >> %GITHUB_ENV%
 
       # WTL headers need VC's ATL component (atlbase.h, atlwin.h, etc.).
-      # Install it via the Visual Studio Installer -- never download headers
+      # If the app build fails with missing atl*.h headers, install VC's ATL
+      # component via the Visual Studio Installer -- never download headers
       # from third-party repos or add stubs.
-      - name: Install VC ATL component via VS Installer
-        run: |
-          "C:\Program Files (x86)\Microsoft Visual Studio\Installer\vs_installer.exe" modify --installPath "C:\Program Files\Microsoft Visual Studio\2022\Enterprise" --add Microsoft.VisualStudio.Component.VC.ATL --add Microsoft.VisualStudio.Component.VC.ATL.ARM64 --quiet --norestart --wait
 
       - name: Build engine Release Win32
         run: msbuild engine.vcxproj /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143 /nologo /m /p:OutDir=dist\engine-win32\
