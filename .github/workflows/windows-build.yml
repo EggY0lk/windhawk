@@ -17,22 +17,33 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # The CI image does not include VC's ATL component, but the app's WTL
-      # headers need atlbase.h, atlwin.h, atltypes.h, ... Install it so that
-      # vcvarsall picks it up before anything is built.
-      - name: Install VC ATL/MFC component
+      - name: Restore app NuGet packages (WTL)
+        run: nuget restore "..\app\packages.config" -PackagesDirectory "..\packages"
+
+      # The wtl 10.1.0 NuGet package ships only WTL headers (atlapp.h,
+      # atlcrack.h, atlframe.h, ...). Core ATL headers (atlbase.h, atlwin.h,
+      # atltypes.h, ...) normally come from VC's ATL component, which is not
+      # installed on this CI image. Top up the restored package from the
+      # Windows SDK DDK ATL7 headers.
+      - name: Download missing ATL headers
         run: |
-          "%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vs_installer.exe" --modify --installPath "%ProgramFiles%\Microsoft Visual Studio\18\Enterprise" --add Microsoft.VisualStudio.Component.VC.ATLMFC --norestart --nocache
+          for %%f in (afxstr.h atlacc.h atlalloc.h atlassem.h atlbase.h atlbuild.h atlcache.h atlchecked.h atlcoll.h atlcom.h atlcomcli.h atlcommem.h atlcomtime.h atlconv.h atlcore.h atlcrypt.h atlctl.h atldb.h atldbcli.h atldbgmem.h atldef.h atlenc.h atlevent.h atlexcept.h atlextmgmt.h) do curl -fsSL -o "..\packages\wtl.10.1.0\lib\native\include\%%f" https://raw.githubusercontent.com/dblock/msiext/master/externals/WinDDK/7600.16385.1/inc/atl71/%%f
+          for %%f in (atlfile.h atlhost.h atlhtml.h atliface.h atlimage.h atlmem.h atlmime.h atlpath.h atlperf.h atlplus.h atlrc.h atlrx.h atlsafe.h atlsecurity.h atlserr.h atlsession.h atlsharedsvc.h atlsiface.h atlsimpstr.h atlsmtpconnection.h atlsmtputil.h atlsoap.h atlsrvres.h atlstencil.h atlstdthunk.h) do curl -fsSL -o "..\packages\wtl.10.1.0\lib\native\include\%%f" https://raw.githubusercontent.com/dblock/msiext/master/externals/WinDDK/7600.16385.1/inc/atl71/%%f
+          for %%f in (atltime.h atltrace.h atltypes.h atlutil.h atlwin.h statreg.h cstringt.h atlbase.inl atlcomtime.inl atlcrypt.inl atlhttp.inl atlperf.inl atlspriv.inl atltime.inl atltypes.inl cstringt.inl) do curl -fsSL -o "..\packages\wtl.10.1.0\lib\native\include\%%f" https://raw.githubusercontent.com/dblock/msiext/master/externals/WinDDK/7600.16385.1/inc/atl71/%%f
 
-      - name: Setup Microsoft Visual C++ build tools
-        uses: ilammy/msvc-dev-cmd@v1
-        with:
-          arch: x64
-
-      # WIL, MinHook-Detours and Zydis are vendored in the repo under
-      # src/windhawk/shared/libraries/ and src/windhawk/engine/libraries/,
-      # and $(ProjectDir)..\shared\libraries is already in IncludePath,
-      # so no NuGet restore is needed.
+      # ATL7 headers reference a few functions (AllocateBytes, ReallocateBytes,
+      # FreeBytes, AtlThrowLastWin32) that only exist in atls.lib. Since the
+      # CI image lacks VC's ATL component, provide inline stubs and force-include
+      # them before every app translation unit.
+      - name: Create ATL stub header
+        run: |
+          echo #pragma once > "..\packages\wtl.10.1.0\lib\native\include\atlstubs.h"
+          echo #include ^<windows.h^> >> "..\packages\wtl.10.1.0\lib\native\include\atlstubs.h"
+          echo #include ^<stdexcept^> >> "..\packages\wtl.10.1.0\lib\native\include\atlstubs.h"
+          echo inline void* __cdecl AllocateBytes(size_t nBytes) { return HeapAlloc(GetProcessHeap(), 0, nBytes); } >> "..\packages\wtl.10.1.0\lib\native\include\atlstubs.h"
+          echo inline void* __cdecl ReallocateBytes(void* p, size_t nBytes) { return HeapReAlloc(GetProcessHeap(), 0, p, nBytes); } >> "..\packages\wtl.10.1.0\lib\native\include\atlstubs.h"
+          echo inline void __cdecl FreeBytes(void* p) { HeapFree(GetProcessHeap(), 0, p); } >> "..\packages\wtl.10.1.0\lib\native\include\atlstubs.h"
+          echo inline void __cdecl AtlThrowLastWin32() { throw std::runtime_error("AtlThrowLastWin32"); } >> "..\packages\wtl.10.1.0\lib\native\include\atlstubs.h"
 
       - name: Build engine Release Win32
         run: msbuild engine.vcxproj /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143 /nologo /m /p:OutDir=dist\engine-win32\
@@ -43,20 +54,17 @@ jobs:
       - name: Build engine Release ARM64
         run: msbuild engine.vcxproj /p:Configuration=Release /p:Platform=ARM64 /p:PlatformToolset=v143 /nologo /m /p:OutDir=dist\engine-arm64\
 
-      - name: Restore app NuGet packages (WTL)
-        run: nuget restore "..\app\packages.config" -PackagesDirectory "..\packages"
-
       - name: Build app Release Win32 (windhawk.exe)
         working-directory: src/windhawk/app
-        run: msbuild app.vcxproj /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143 /nologo /m /p:OutDir=..\engine\dist\app-win32\
+        run: msbuild app.vcxproj /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143 /nologo /m /p:OutDir=..\engine\dist\app-win32\ /p:AdditionalOptions=/FI..\packages\wtl.10.1.0\lib\native\include\atlstubs.h
 
       - name: Build app Release x64 (windhawk.exe)
         working-directory: src/windhawk/app
-        run: msbuild app.vcxproj /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v143 /nologo /m /p:OutDir=..\engine\dist\app-x64\
+        run: msbuild app.vcxproj /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v143 /nologo /m /p:OutDir=..\engine\dist\app-x64\ /p:AdditionalOptions=/FI..\packages\wtl.10.1.0\lib\native\include\atlstubs.h
 
       - name: Build app Release ARM64 (windhawk.exe)
         working-directory: src/windhawk/app
-        run: msbuild app.vcxproj /p:Configuration=Release /p:Platform=ARM64 /p:PlatformToolset=v143 /nologo /m /p:OutDir=..\engine\dist\app-arm64\
+        run: msbuild app.vcxproj /p:Configuration=Release /p:Platform=ARM64 /p:PlatformToolset=v143 /nologo /m /p:OutDir=..\engine\dist\app-arm64\ /p:AdditionalOptions=/FI..\packages\wtl.10.1.0\lib\native\include\atlstubs.h
 
       - name: Rename DLLs per architecture
         working-directory: src/windhawk/engine
