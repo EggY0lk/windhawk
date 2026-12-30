@@ -7,8 +7,8 @@ on:
 
 jobs:
   build:
-    name: Build engine DLLs (Release Win32/x64/ARM64)
-    runs-on: windows-latest  # windows-2022 with MSVC + Windows SDK (v143 toolset)
+    name: Build engine DLLs + windhawk.exe (Release Win32/x64/ARM64)
+    runs-on: windows-latest  # windows-2022 with MSVC v143 + Windows SDK
     defaults:
       run:
         shell: cmd
@@ -27,24 +27,44 @@ jobs:
       # and $(ProjectDir)..\shared\libraries is already in IncludePath,
       # so no NuGet restore is needed.
 
-      - name: Build Release Win32
-        run: msbuild engine.vcxproj /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143 /nologo /m /p:OutDir=dist\win32\
+      - name: Build engine Release Win32
+        run: msbuild engine.vcxproj /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143 /nologo /m /p:OutDir=dist\engine-win32\
 
-      - name: Build Release x64
-        run: msbuild engine.vcxproj /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v143 /nologo /m /p:OutDir=dist\x64\
+      - name: Build engine Release x64
+        run: msbuild engine.vcxproj /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v143 /nologo /m /p:OutDir=dist\engine-x64\
 
-      - name: Build Release ARM64
-        run: msbuild engine.vcxproj /p:Configuration=Release /p:Platform=ARM64 /p:PlatformToolset=v143 /nologo /m /p:OutDir=dist\arm64\
+      - name: Build engine Release ARM64
+        run: msbuild engine.vcxproj /p:Configuration=Release /p:Platform=ARM64 /p:PlatformToolset=v143 /nologo /m /p:OutDir=dist\engine-arm64\
+
+      - name: Build app Release Win32 (windhawk.exe)
+        working-directory: src/windhawk/app
+        run: msbuild app.vcxproj /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143 /nologo /m /p:OutDir=..\engine\dist\app-win32\
+
+      - name: Build app Release x64 (windhawk.exe)
+        working-directory: src/windhawk/app
+        run: msbuild app.vcxproj /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v143 /nologo /m /p:OutDir=..\engine\dist\app-x64\
+
+      - name: Build app Release ARM64 (windhawk.exe)
+        working-directory: src/windhawk/app
+        run: msbuild app.vcxproj /p:Configuration=Release /p:Platform=ARM64 /p:PlatformToolset=v143 /nologo /m /p:OutDir=..\engine\dist\app-arm64\
 
       - name: Rename DLLs per architecture
+        working-directory: src/windhawk/engine
         run: |
-          if exist dist\win32\windhawk.dll ren dist\win32\windhawk.dll windhawk-win32.dll
-          if exist dist\x64\windhawk.dll ren dist\x64\windhawk.dll windhawk-x64.dll
-          if exist dist\arm64\windhawk.dll ren dist\arm64\windhawk.dll windhawk-arm64.dll
+          if exist dist\engine-win32\windhawk.dll ren dist\engine-win32\windhawk.dll windhawk-win32.dll
+          if exist dist\engine-x64\windhawk.dll ren dist\engine-x64\windhawk.dll windhawk-x64.dll
+          if exist dist\engine-arm64\windhawk.dll ren dist\engine-arm64\windhawk.dll windhawk-arm64.dll
 
-      - name: Upload windhawk-dlls artifacts
+      - name: Rename exes per architecture
+        working-directory: src/windhawk/engine
+        run: |
+          if exist dist\app-win32\windhawk.exe ren dist\app-win32\windhawk.exe windhawk-win32.exe
+          if exist dist\app-x64\windhawk.exe ren dist\app-x64\windhawk.exe windhawk-x64.exe
+          if exist dist\app-arm64\windhawk.exe ren dist\app-arm64\windhawk.exe windhawk-arm64.exe
+
+      - name: Upload windhawk-binaries artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: windhawk-dlls
-          path: src/windhawk/engine/dist/**
+          name: windhawk-binaries
+          path: src/windhawk/engine/dist\**
           if-no-files-found: error
