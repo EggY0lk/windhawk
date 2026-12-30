@@ -17,8 +17,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # The CI image does not include VC's ATL component, but the app's WTL
+      # headers need atlbase.h, atlwin.h, atltypes.h, ... Install it so that
+      # vcvarsall picks it up before anything is built.
       - name: Install VC ATL/MFC component
-        run: 'C:\Program Files\Microsoft Visual Studio\Installer\vs_installer.exe --modify --installPath "C:\Program Files\Microsoft Visual Studio\18\Enterprise" --add Microsoft.VisualStudio.Component.VC.ATLMFC --quiet --norestart --nocache'
+        run: set "VSI=C:\Program Files\Microsoft Visual Studio\Installer\vs_installer.exe" && "%VSI%" --modify --installPath "C:\Program Files\Microsoft Visual Studio\18\Enterprise" --add Microsoft.VisualStudio.Component.VC.ATLMFC --quiet --norestart --nocache
 
       - name: Setup Microsoft Visual C++ build tools
         uses: ilammy/msvc-dev-cmd@v1
@@ -27,7 +30,7 @@ jobs:
 
       # WIL, MinHook-Detours and Zydis are vendored in the repo under
       # src/windhawk/shared/libraries/ and src/windhawk/engine/libraries/,
-      # and $(ProjectDir)..\shared\libraries is already in IncludePath,
+      # and $(ProjectDir)..\\shared\\libraries is already in IncludePath,
       # so no NuGet restore is needed.
 
       - name: Build engine Release Win32
@@ -37,10 +40,8 @@ jobs:
         run: msbuild engine.vcxproj /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v143 /nologo /m /p:OutDir=dist\engine-x64\
 
       - name: Build engine Release ARM64
-        run: msbuild engine.vcxproj /p:Configuration=Release /p:Platform=ARM64 /p:PlatformToolset=v143 /nologo /m /p:OutDir=dist\engine-arm64\\
+        run: msbuild engine.vcxproj /p:Configuration=Release /p:Platform=ARM64 /p:PlatformToolset=v143 /nologo /m /p:OutDir=dist\engine-arm64\
 
-      # The app references the WTL NuGet package (packages.config), imported from
-      # ..\packages\wtl.10.1.0\build\native\wtl.targets — restore it before building.
       - name: Restore app NuGet packages (WTL)
         run: nuget restore "..\app\packages.config" -PackagesDirectory "..\packages"
 
