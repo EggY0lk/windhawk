@@ -23,13 +23,13 @@ jobs:
           arch: x64
 
       - name: Build Release Win32
-        run: msbuild engine.vcxproj /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143 /nologo /m:true
+        run: msbuild engine.vcxproj /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143 /nologo /m
 
       - name: Build Release x64
-        run: msbuild engine.vcxproj /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v143 /nologo /m:true
+        run: msbuild engine.vcxproj /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v143 /nologo /m
 
       - name: Build Release ARM64
-        run: msbuild engine.vcxproj /p:Configuration=Release /p:Platform=ARM64 /p:PlatformToolset=v143 /nologo /m:true
+        run: msbuild engine.vcxproj /p:Configuration=Release /p:Platform=ARM64 /p:PlatformToolset=v143 /nologo /m
 
       - name: Stage built windhawk.dll files
         run: |
