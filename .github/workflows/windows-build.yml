@@ -36,13 +36,6 @@ jobs:
       - name: Install WTL from NuGet
         run: nuget install wtl -Version 10.1.0 -OutputDirectory ..\packages
 
-      - name: Discover WTL include directory
-        run: |
-          for /f "delims=" %%i in ('dir /s /b ..\packages\atlapp.h') do set "WTL_INC=%%~fi"
-          if not defined WTL_INC exit /b 1
-          set "WTL_INCLUDE_DIR=%WTL_INC:\atlapp.h=%"
-          echo WTL_INCLUDE_DIR=%WTL_INCLUDE_DIR% >> %GITHUB_ENV%
-
       # WTL headers need VC's ATL component (atlbase.h, atlwin.h, etc.).
       # If the app build fails with missing atl*.h headers, install VC's ATL
       # component via the Visual Studio Installer -- never download headers
@@ -59,15 +52,15 @@ jobs:
 
       - name: Build app Release Win32 (windhawk.exe)
         working-directory: src/windhawk/app
-        run: msbuild app.vcxproj /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143 /nologo /m /p:OutDir=..\engine\dist\app-win32\ /p:IncludePath=%WTL_INCLUDE_DIR%
+        run: msbuild app.vcxproj /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143 /nologo /m /p:OutDir=..\engine\dist\app-win32\
 
       - name: Build app Release x64 (windhawk.exe)
         working-directory: src/windhawk/app
-        run: msbuild app.vcxproj /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v143 /nologo /m /p:OutDir=..\engine\dist\app-x64\ /p:IncludePath=%WTL_INCLUDE_DIR%
+        run: msbuild app.vcxproj /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v143 /nologo /m /p:OutDir=..\engine\dist\app-x64\
 
       - name: Build app Release ARM64 (windhawk.exe)
         working-directory: src/windhawk/app
-        run: msbuild app.vcxproj /p:Configuration=Release /p:Platform=ARM64 /p:PlatformToolset=v143 /nologo /m /p:OutDir=..\engine\dist\app-arm64\ /p:IncludePath=%WTL_INCLUDE_DIR%
+        run: msbuild app.vcxproj /p:Configuration=Release /p:Platform=ARM64 /p:PlatformToolset=v143 /nologo /m /p:OutDir=..\engine\dist\app-arm64\
 
       - name: Rename DLLs per architecture
         working-directory: src/windhawk/engine
