@@ -237,18 +237,13 @@ void NewProcessInjector::HandleCreatedProcess(
         }
 
         // In portable mode, only inject into processes running in the same
-        // Windows session as the daemon (session manager) process.
-        DWORD daemonPid = GetProcessId(m_sessionManagerProcess);
-        if (daemonPid == 0) {
-            LOG(L"Failed to get daemon process ID for new process %u",
-                lpProcessInformation->dwProcessId);
-            return;
-        }
-
+        // Windows session as the injector (this hooked) process. Comparing
+        // against the injector's own session avoids needing cross-process
+        // access to an elevated/sandboxed daemon process.
         if (!Functions::InjectionAllowedForProcess(
-                lpProcessInformation->dwProcessId, daemonPid)) {
+                lpProcessInformation->dwProcessId, GetCurrentProcessId())) {
             LOG(L"Skipping injection into new process %u in a different "
-                L"session than the daemon",
+                L"session than the injector",
                 lpProcessInformation->dwProcessId);
             return;
         }
