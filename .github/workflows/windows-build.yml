@@ -104,10 +104,13 @@ jobs:
         run: curl -fsSL --retry 3 -o isetup.exe https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe && isetup.exe /SP- /VERYSILENT /NOICONS /DIR="C:\Program Files (x86)\Inno Setup 6"
 
       - name: Download official Windhawk installer
-        run: curl -fsSL --retry 3 -o windhawk_setup.exe https://github.com/ramensoftware/windhawk/releases/download/2.0.0-beta.1/windhawk_setup.exe
+        run: curl -fsSL --retry 3 -o windhawk_setup.exe https://github.com/ramensoftware/windhawk/releases/download/2.0.0-beta.1/windhawk_setup_offline.exe
 
       - name: Extract official portable Windhawk
         run: windhawk_setup.exe /S /PORTABLE /LANG=1033 /D="%TEMP%\windhawk-portable"
+
+      - name: Show extraction contents (diagnostic)
+        run: dir "%TEMP%\windhawk-portable" && dir /b "%TEMP%"
 
       - name: Overwrite engine DLLs with CI-built ones
         shell: pwsh
