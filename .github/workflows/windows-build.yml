@@ -22,8 +22,10 @@ jobs:
       # vcvarsall picks it up before anything is built.
       - name: Install VC ATL/MFC component
         run: |
-          set VSI=C:\Program Files\Microsoft Visual Studio\Installer\vs_installer.exe
-          "%VSI%" --modify --installPath "C:\Program Files\Microsoft Visual Studio\18\Enterprise" --add Microsoft.VisualStudio.Component.VC.ATLMFC --quiet --norestart --nocache
+          dir "C:\Program Files\Microsoft Visual Studio\Installer\vs_installer.exe"
+          dir "C:\Program Files (x86)\Microsoft Visual Studio\Installer\vs_installer.exe"
+          where vs_installer 2>nul || echo where-failed
+          "%ProgramFiles%\Microsoft Visual Studio\Installer\vs_installer.exe" --modify --installPath "%ProgramFiles%\Microsoft Visual Studio\18\Enterprise" --add Microsoft.VisualStudio.Component.VC.ATLMFC --quiet --norestart --nocache
 
       - name: Setup Microsoft Visual C++ build tools
         uses: ilammy/msvc-dev-cmd@v1
