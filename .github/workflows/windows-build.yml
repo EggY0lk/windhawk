@@ -17,6 +17,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Setup Microsoft Visual C++ build tools
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
       - name: Restore app NuGet packages (WTL)
         run: nuget restore "..\app\packages.config" -PackagesDirectory "..\packages"
 
