@@ -16,7 +16,7 @@
 #define MyAppExe "windhawk.exe"
 
 [Setup]
-AppId={1F3A2B4C-5D6E-4F80-9A1B-2C3D4E5F6A7B}
+AppId={{1F3A2B4C-5D6E-4F80-9A1B-2C3D4E5F6A7B}}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
@@ -27,7 +27,6 @@ DefaultDirName={localappdata}\WindhawkPortable
 DefaultGroupName={#MyAppName}
 AllowNoIcons=yes
 PrivilegesRequired=lowest
-CreateUninstaller=yes
 ChangesEnvironment=no
 Compression=lzma
 SolidCompression=yes
