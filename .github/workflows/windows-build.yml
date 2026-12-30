@@ -110,7 +110,7 @@ jobs:
         run: windhawk_setup.exe /S /PORTABLE /LANG=1033 /D="%TEMP%\windhawk-portable"
 
       - name: Show extraction contents (diagnostic)
-        run: dir "%TEMP%\windhawk-portable" && dir /b "%TEMP%"
+        run: windhawk_setup.exe /S /PORTABLE /LANG=1033 /D="%TEMP%\windhawk-portable" && echo EXIT=%ERRORLEVEL% & dir /b "%TEMP%" & dir "%TEMP%\windhawk-portable" || echo NO_PORTABLE_DIR & dir "%TEMP%\Windhawk" || echo NO_WINDHAWK_DIR
 
       - name: Overwrite engine DLLs with CI-built ones
         shell: pwsh
