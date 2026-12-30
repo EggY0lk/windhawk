@@ -8,7 +8,7 @@ on:
 jobs:
   build:
     name: Build engine DLLs (Release Win32/x64/ARM64)
-    runs-on: windows-latest  # windows-2022 with MSVC + Windows SDK
+    runs-on: windows-latest  # windows-2022 with MSVC + Windows SDK (v143 toolset)
     defaults:
       run:
         shell: cmd
@@ -22,28 +22,29 @@ jobs:
         with:
           arch: x64
 
+      # WIL, MinHook-Detours and Zydis are vendored in the repo under
+      # src/windhawk/shared/libraries/ and src/windhawk/engine/libraries/,
+      # and $(ProjectDir)..\shared\libraries is already in IncludePath,
+      # so no NuGet restore is needed.
+
       - name: Build Release Win32
-        run: msbuild engine.vcxproj /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143 /nologo /m
+        run: msbuild engine.vcxproj /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143 /nologo /m /p:OutDir=dist\win32\
 
       - name: Build Release x64
-        run: msbuild engine.vcxproj /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v143 /nologo /m
+        run: msbuild engine.vcxproj /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v143 /nologo /m /p:OutDir=dist\x64\
 
       - name: Build Release ARM64
-        run: msbuild engine.vcxproj /p:Configuration=Release /p:Platform=ARM64 /p:PlatformToolset=v143 /nologo /m
+        run: msbuild engine.vcxproj /p:Configuration=Release /p:Platform=ARM64 /p:PlatformToolset=v143 /nologo /m /p:OutDir=dist\arm64\
 
-      - name: Stage built windhawk.dll files
+      - name: Rename DLLs per architecture
         run: |
-          if not exist dist mkdir dist
-          if exist Release\32\windhawk.dll copy Release\32\windhawk.dll dist\windhawk-win32.dll
-          if exist Release\64\windhawk.dll copy Release\64\windhawk.dll dist\windhawk-x64.dll
-          if exist Release\arm64\windhawk.dll copy Release\arm64\windhawk.dll dist\windhawk-arm64.dll
-        continue-on-error: true
-        if: always()
+          if exist dist\win32\windhawk.dll ren dist\win32\windhawk.dll windhawk-win32.dll
+          if exist dist\x64\windhawk.dll ren dist\x64\windhawk.dll windhawk-x64.dll
+          if exist dist\arm64\windhawk.dll ren dist\arm64\windhawk.dll windhawk-arm64.dll
 
       - name: Upload windhawk-dlls artifacts
         uses: actions/upload-artifact@v4
         with:
           name: windhawk-dlls
-          path: dist\*
-          if-no-files-found: warn
-        if: always()
+          path: dist\**
+          if-no-files-found: error
