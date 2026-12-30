@@ -82,3 +82,59 @@ jobs:
           name: windhawk-binaries
           path: src/windhawk/engine/dist\**
           if-no-files-found: error
+
+  create-isolated-setup:
+    name: Create windhawk-isolated-setup.exe
+    runs-on: windows-2022
+    needs: build
+    defaults:
+      run:
+        shell: cmd
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download windhawk-binaries artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: windhawk-binaries
+          path: binaries
+
+      - name: Install Inno Setup
+        run: curl -fsSL --retry 3 -o isetup.exe https://jrsoftware.org/download.php/isetup.exe && isetup.exe /SP- /VERYSILENT /NOICONS /DIR="C:\Program Files (x86)\Inno Setup 6"
+
+      - name: Download official Windhawk installer
+        run: curl -fsSL --retry 3 -o windhawk_setup.exe https://github.com/ramensoftware/windhawk/releases/download/2.0.0-beta.1/windhawk_setup.exe
+
+      - name: Extract official portable Windhawk
+        run: windhawk_setup.exe /S /PORTABLE /LANG=1033 /D="%TEMP%\windhawk-portable"
+
+      - name: Overwrite engine DLLs with CI-built ones
+        shell: pwsh
+        run: |
+          $extract = "$env:TEMP\windhawk-portable"
+          $binaries = Join-Path $env:GITHUB_WORKSPACE "binaries"
+          $engineDir = Get-ChildItem -Path "$extract\Engine\*" -Directory | Select-Object -First 1
+          if (-not $engineDir) { throw "Engine directory not found in $extract" }
+          $archs = @{ win32 = "32"; x64 = "64"; arm64 = "arm64" }
+          $archs.GetEnumerator() | ForEach-Object {
+            $src = Join-Path (Join-Path $binaries ("engine-" + $_.Key)) ("windhawk-" + $_.Key + ".dll")
+            $dst = Join-Path (Join-Path $engineDir.FullName $_.Value) "windhawk.dll"
+            if (-not (Test-Path -Path $src)) { throw "CI-built engine DLL missing: $src" }
+            if (-not (Test-Path -Path $dst)) { throw "Portable engine DLL missing: $dst" }
+            Copy-Item -Path $src -Destination $dst -Force
+            Write-Host ("Replaced {0} with {1}" -f $dst, $src)
+          }
+
+      - name: Stage portable tree for the setup
+        run: xcopy /E /I "%TEMP%\windhawk-portable\*" staging\
+
+      - name: Compile windhawk-isolated-setup.exe with Inno Setup
+        run: C:\Program Files (x86)\Inno Setup 6\ISCC.exe windhawk-isolated-setup.iss
+
+      - name: Upload windhawk-isolated-setup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windhawk-isolated-setup
+          path: output\windhawk-isolated-setup.exe
+          if-no-files-found: error
