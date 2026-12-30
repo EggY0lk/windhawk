@@ -38,9 +38,10 @@ jobs:
 
       - name: Discover WTL include directory
         run: |
-          for /f "delims=" %%i in ('dir /s /b .nuget\atlbase.h') do set "WTL_INC=%%~dpi"
-          set "WTL_INC=%WTL_INC:~0,-1%"
-          echo WTL_INCLUDE_DIR=%WTL_INC% >> %GITHUB_ENV%
+          for /f "delims=" %%i in ('dir /s /b .nuget\atlapp.h') do set "WTL_INC=%%~fi"
+          if not defined WTL_INC exit /b 1
+          set "WTL_INCLUDE_DIR=%WTL_INC:\atlapp.h=%"
+          echo WTL_INCLUDE_DIR=%WTL_INCLUDE_DIR% >> %GITHUB_ENV%
 
       # WTL headers need VC's ATL component (atlbase.h, atlwin.h, etc.).
       # If the app build fails with missing atl*.h headers, install VC's ATL
