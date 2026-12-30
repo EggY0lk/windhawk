@@ -34,7 +34,12 @@ jobs:
         run: msbuild engine.vcxproj /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v143 /nologo /m /p:OutDir=dist\engine-x64\
 
       - name: Build engine Release ARM64
-        run: msbuild engine.vcxproj /p:Configuration=Release /p:Platform=ARM64 /p:PlatformToolset=v143 /nologo /m /p:OutDir=dist\engine-arm64\
+        run: msbuild engine.vcxproj /p:Configuration=Release /p:Platform=ARM64 /p:PlatformToolset=v143 /nologo /m /p:OutDir=dist\engine-arm64\\
+
+      # The app references the WTL NuGet package (packages.config), imported from
+      # ..\packages\wtl.10.1.0\build\native\wtl.targets — restore it before building.
+      - name: Restore app NuGet packages (WTL)
+        run: nuget restore "..\app\packages.config" -PackagesDirectory "..\packages"
 
       - name: Build app Release Win32 (windhawk.exe)
         working-directory: src/windhawk/app
