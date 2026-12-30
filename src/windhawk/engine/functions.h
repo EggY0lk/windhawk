@@ -27,4 +27,10 @@ HANDLE MyCreateRemoteThread(HANDLE hProcess,
                             LPVOID lpParameter,
                             ULONG createFlags);
 
+// Returns true when injecting into targetProcessId is allowed from the daemon
+// identified by daemonProcessId. In portable mode only processes running in the
+// same Windows session as the daemon may be injected; in installed (non-portable)
+// mode there is no session restriction and injection is always allowed.
+bool InjectionAllowedForProcess(DWORD targetProcessId, DWORD daemonProcessId);
+
 }  // namespace Functions

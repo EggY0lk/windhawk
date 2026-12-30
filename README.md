@@ -1,5 +1,7 @@
 # Windhawk
 
+This is a modified fork of ramensoftware/windhawk that adds per-session injection isolation in PORTABLE mode: each account's portable copy only injects into processes running in its own Windows session.
+
 **The customization marketplace for Windows and programs.** Customize the Windows taskbar, Start menu, File Explorer and more with community-made mods, or create your own in C++.
 
 [![Latest release](https://img.shields.io/github/v/release/ramensoftware/windhawk)](https://github.com/ramensoftware/windhawk/releases/latest)

@@ -236,6 +236,23 @@ void NewProcessInjector::HandleCreatedProcess(
             return;
         }
 
+        // In portable mode, only inject into processes running in the same
+        // Windows session as the daemon (session manager) process.
+        DWORD daemonPid = GetProcessId(m_sessionManagerProcess);
+        if (daemonPid == 0) {
+            LOG(L"Failed to get daemon process ID for new process %u",
+                lpProcessInformation->dwProcessId);
+            return;
+        }
+
+        if (!Functions::InjectionAllowedForProcess(
+                lpProcessInformation->dwProcessId, daemonPid)) {
+            LOG(L"Skipping injection into new process %u in a different "
+                L"session than the daemon",
+                lpProcessInformation->dwProcessId);
+            return;
+        }
+
         bool threadAttachExempt = ShouldAttachExemptThread(processImageName);
 
         wil::unique_mutex_nothrow mutex(CreateProcessInitAPCMutex(

@@ -1,6 +1,7 @@
 #include "stdafx.h"
 
 #include "functions.h"
+#include "storage_manager.h"
 #include "var_init_once.h"
 
 namespace Functions {
@@ -58,6 +59,31 @@ HANDLE MyCreateRemoteThread(HANDLE hProcess,
     }
 
     return hThread;
+}
+
+bool InjectionAllowedForProcess(DWORD targetProcessId,
+                                DWORD daemonProcessId) {
+    if (!StorageManager::GetInstance().IsPortable()) {
+        // Installed mode: no session restriction, behavior unchanged.
+        return true;
+    }
+
+    DWORD targetSessionId = 0;
+    BOOL targetOk = ProcessIdToSessionId(targetProcessId, &targetSessionId);
+    DWORD targetError = targetOk ? 0 : GetLastError();
+
+    DWORD daemonSessionId = 0;
+    BOOL daemonOk = ProcessIdToSessionId(daemonProcessId, &daemonSessionId);
+    DWORD daemonError = daemonOk ? 0 : GetLastError();
+
+    if (!targetOk || !daemonOk) {
+        LOG(L"ProcessIdToSessionId failed: target=%u error=%u daemon=%u "
+            L"error=%u",
+            targetProcessId, targetError, daemonProcessId, daemonError);
+        return false;
+    }
+
+    return targetSessionId == daemonSessionId;
 }
 
 }  // namespace Functions

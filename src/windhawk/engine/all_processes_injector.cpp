@@ -450,6 +450,11 @@ void AllProcessesInjector::InjectIntoNewProcesses() noexcept {
             continue;
         }
 
+        if (!Functions::InjectionAllowedForProcess(dwNewProcessId,
+                                                   GetCurrentProcessId())) {
+            continue;
+        }
+
         std::wstring processImageName;
         switch (HRESULT hr = wil::QueryFullProcessImageName<std::wstring>(
                     hNewProcess, 0, processImageName)) {
